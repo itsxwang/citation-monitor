@@ -30,20 +30,28 @@ PROMPTS = {
 # Grouped by the shared stem the engines kept re-using.
 CLUSTERS = [
     ("CortexAI Labs (5), Cortex Labs (2), CortexCraft (1), CortexCraft Labs (1), DeepCortex (1)",
+     "Unverifiable",
      "cortexailabs.com — parked Framer page (“Site Not Found”); cortexlabs.ai resolves but is not an AI SEO agency"),
     ("SynthSEO Studios (3), SynthSEO (2), SynthSEO Partners (1)",
-     "synthseo.com — NXDOMAIN; synthseostudios.com — NXDOMAIN"),
+     "NXDOMAIN",
+     "synthseo.com — no registered domain; synthseostudios.com — no registered domain"),
     ("NeuroBoost Marketing (3), NeuroBoost Partners (2), NeuroBoost Labs (1), NeuroBoost Agency (1), NeuroBoost (1)",
+     "Mixed",
      "neuroboostpartners.com — NXDOMAIN; neuroboostmarketing.com is a Spanish local-marketing platform, not an AI SEO agency"),
     ("PromptCraft Labs (3), PromptCraft Agency (1), PromptCraft Studios (1), PromptForge (1), PromptPulse (1), PromptPulse Consulting (1), PromptWorks (1), Promptly SEO (2), Promptly.io (1), Promptly.ai (1), Promptly (1)",
+     "Unverifiable",
      "promptcraftlabs.com — no working response; promptlyseo.com — HTTP 502"),
     ("MetaMorph Strategies (2), MetaMorph SEO (2), MetaMorph Consulting (1), MetaMorph Studios (1), MetaMorph Agency (1), MetaMorph Marketing (1), MetaMinds Agency (1), MetaMinds Consulting (1)",
-     "metamorphstrategies.com — NXDOMAIN; metamorphseo.com — NXDOMAIN"),
+     "NXDOMAIN",
+     "metamorphstrategies.com — no registered domain; metamorphseo.com — no registered domain"),
     ("SynthWave Digital (2), SynthWave Marketing (2), SynthWave Agency (1)",
+     "Mixed",
      "synthwavedigital.com — NXDOMAIN; synthwavemarketing.com resolves but serves no agency content"),
     ("AISEO Dynamics (1), AISEO Labs (1), AISEO Studios (1), AIfluence Partners (1), AIVisibility Group (1)",
+     "Not checked",
      "not individually domain-checked; same combinatorial pattern"),
     ("LLMBoost Partners (1), Cohere Consulting (1), Anthropic Partners (1), Stability AI Optimize (1)",
+     "Name misuse",
      "real AI company names used as if they were agencies"),
 ]
 
@@ -95,7 +103,8 @@ def main() -> None:
     }, ensure_ascii=False, indent=1))
 
     cluster_rows = "\n".join(
-        f"<tr><td>{esc(a)}</td><td>{esc(b)}</td></tr>" for a, b in CLUSTERS
+        f"<tr><td>{esc(a)}</td><td class='status'>{esc(b)}</td><td>{esc(c)}</td></tr>"
+        for a, b, c in CLUSTERS
     )
     leader_rows = "\n".join(
         f"<tr><td>{name}</td><td class='num'>{n}</td><td>{n / n_answers * 100:.0f}%</td></tr>"
@@ -163,6 +172,7 @@ th, td {{ padding:9px 12px; text-align:left; border-bottom:1px solid var(--line)
 th {{ background:#fafafc; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }}
 tr:last-child td {{ border-bottom:none; }}
 td.num {{ font-variant-numeric: tabular-nums; font-weight:700; white-space:nowrap; }}
+td.status {{ font-weight:700; white-space:nowrap; }}
 .snippet {{ background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent);
            border-radius:8px; padding:12px 14px; margin:12px 0; font-size:13.5px; color:#374151; }}
 .snippet .who {{ display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em;
@@ -218,7 +228,7 @@ details {{ margin:12px 0; }} summary {{ cursor:pointer; font-weight:600; font-si
     <div class="card"><div class="label">GEO answers with an unverifiable name</div><div class="value">13/32</div>
       <div class="delta">41% · zero mixed real + invented</div></div>
     <div class="card"><div class="label">Working agency sites found</div><div class="value">0/12</div>
-      <div class="delta">checked domains</div></div>
+      <div class="delta">6 NXDOMAIN · 6 unverifiable</div></div>
   </div>
 
   <h2>What we did</h2>
@@ -269,12 +279,14 @@ details {{ margin:12px 0; }} summary {{ cursor:pointer; font-weight:600; font-si
   </div>
 
   <p>We checked 12 domains behind the most frequent clusters. None served a working AI SEO
-  agency site: six were NXDOMAIN, three failed to load or were parked, and the three that did
-  resolve were an unrelated Spanish-language marketing platform, an empty page, and a site
-  with no agency content.</p>
+  agency site, but the evidence is not uniform: <strong>six domains do not exist</strong>
+  (NXDOMAIN — the strongest fabrication signal), while the other six are
+  <strong>unverifiable</strong> (parked page, HTTP 502, no response, or a site with no agency
+  content). A temporarily broken site is not proof of an invented company; the table separates
+  the two.</p>
 
   <div class="tablewrap"><table>
-    <thead><tr><th>Name variants (answers)</th><th>Domain check</th></tr></thead>
+    <thead><tr><th>Name variants (answers)</th><th>Status</th><th>Check result</th></tr></thead>
     <tbody>
 {cluster_rows}
     </tbody>
@@ -313,6 +325,12 @@ details {{ margin:12px 0; }} summary {{ cursor:pointer; font-weight:600; font-si
   such company exists anywhere. The 16 audited agencies are anonymized. Counts are
   answer-level and based on bolded shortlists, so they are a lower bound. This is a
   measurement of what the engines said, not a ranking of agency quality.</p>
+  <p><strong>Recommendations, not citations.</strong> None of the 96 answers contained a
+  URL. This study therefore cannot distinguish the four citation relationships: a brand
+  recommended with its own site cited; recommended with a third-party source; recommended
+  with no identifiable source; or a brand's content cited while a competitor is recommended.
+  Measuring those requires a separate collection pass that asks the engines for sources and
+  logs the URL set per answer.</p>
 
   <details>
     <summary>Reproduce it</summary>
