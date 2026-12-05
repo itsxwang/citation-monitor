@@ -69,6 +69,11 @@ class OpenAICompatEngine(BaseEngine):
     """Groq, OpenRouter, Perplexity — OpenAI-compatible chat completions."""
     endpoint = ""
     extra_headers: dict = {}
+    max_tokens: int = 420
+
+    def _extra_body(self) -> dict:
+        """Provider-specific request fields (overridden by subclasses)."""
+        return {}
 
     def _api_key(self) -> str:
         for k in self.env_keys:
@@ -86,24 +91,41 @@ class OpenAICompatEngine(BaseEngine):
                 {"role": "user", "content": prompt_text},
             ],
             "temperature": 0.3,
-            "max_tokens": 420,
+            "max_tokens": self.max_tokens,
+            **self._extra_body(),
         }
         headers = {"Authorization": f"Bearer {key}", **self.extra_headers}
-        try:
-            data = post_json(self.endpoint, headers=headers, json_body=body,
-                             timeout=self.timeout, retries=2)
-        except Exception as exc:
-            raise EngineError(f"[{self.name}] request failed: {exc}") from exc
-        try:
-            return data["choices"][0]["message"]["content"] or ""
-        except (KeyError, IndexError, TypeError) as exc:
-            raise EngineError(f"[{self.name}] unexpected response shape: {exc}") from exc
+        # Reasoning models sometimes spend the whole token budget on hidden
+        # reasoning and return an empty content string. Retry once with a
+        # larger budget before treating the answer as missing.
+        for attempt in range(2):
+            try:
+                data = post_json(self.endpoint, headers=headers, json_body=body,
+                                 timeout=self.timeout, retries=2)
+            except Exception as exc:
+                raise EngineError(f"[{self.name}] request failed: {exc}") from exc
+            try:
+                content = data["choices"][0]["message"]["content"] or ""
+            except (KeyError, IndexError, TypeError) as exc:
+                raise EngineError(f"[{self.name}] unexpected response shape: {exc}") from exc
+            if content or attempt == 1:
+                return content
+            body["max_tokens"] = min(self.max_tokens * 2, 2000)
+        return ""
 
 
 class GroqEngine(OpenAICompatEngine):
     name = "groq"
     env_keys = ("GROQ_API_KEY",)
     endpoint = "https://api.groq.com/openai/v1/chat/completions"
+    # gpt-oss models spend tokens on hidden reasoning; give them headroom and
+    # ask for low effort so the visible answer is not truncated to empty.
+    max_tokens = 1000
+
+    def _extra_body(self) -> dict:
+        if "gpt-oss" in self.model:
+            return {"reasoning_effort": "low"}
+        return {}
 
 
 class OpenRouterEngine(OpenAICompatEngine):
