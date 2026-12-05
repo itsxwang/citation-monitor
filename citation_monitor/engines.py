@@ -121,6 +121,8 @@ class GroqEngine(OpenAICompatEngine):
     # gpt-oss models spend tokens on hidden reasoning; give them headroom and
     # ask for low effort so the visible answer is not truncated to empty.
     max_tokens = 1000
+    # Free tier is requests-per-minute limited; 36-question audits burst calls.
+    min_interval = 2.0
 
     def _extra_body(self) -> dict:
         if "gpt-oss" in self.model:
